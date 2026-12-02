@@ -28,10 +28,10 @@
         <div class="eyebrow" data-i18n="hero_eyebrow">GEOSPATIAL + GEMINI SOLAR INTELLIGENCE</div>
         <h1 data-i18n="hero_title">Discover your rooftop's solar potential.</h1>
         <p data-i18n="hero_sub">Search any Indian location, measure real building footprints, and get multilingual Gemini AI guidance on generation, costs, savings, and carbon impact.</p>
-        <div class="searchbox">
+        <form class="searchbox" onsubmit="event.preventDefault(); start();">
           <input id="heroLocation" data-i18n-placeholder="hero_placeholder" placeholder="Search location e.g. Akurdi, Pune">
-          <button class="btn btn-primary" onclick="start()" data-i18n="hero_cta">Analyze Rooftop</button>
-        </div>
+          <button class="btn btn-primary" type="submit" data-i18n="hero_cta">Analyze Rooftop</button>
+        </form>
       </div>
       <div class="hero-art">
         <div class="house"></div>

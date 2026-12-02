@@ -33,10 +33,10 @@
     </div>
 
     <div class="panel">
-      <div class="searchbox" style="margin:0">
+      <form class="searchbox" style="margin:0" onsubmit="event.preventDefault(); searchLocation();">
         <input id="locInput" data-i18n-placeholder="analyze_search_placeholder" placeholder="Search location e.g. Pune, Maharashtra">
-        <button class="btn btn-primary" id="searchBtn" onclick="searchLocation()" data-i18n="analyze_search_btn">Search</button>
-      </div>
+        <button class="btn btn-primary" id="searchBtn" type="submit" data-i18n="analyze_search_btn">Search</button>
+      </form>
       <div class="analyze-controls">
         <div>
           <label class="label" for="userType" data-i18n="analyze_user_type">User Type</label>

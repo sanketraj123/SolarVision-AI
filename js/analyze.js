@@ -23,6 +23,7 @@ let current = null;
 let chatHistory = [];
 let previousInteractionId = null;
 let geminiConfigured = false;
+let buildingAbort = null;
 
 const locInput = document.getElementById('locInput');
 const userTypeSelect = document.getElementById('userType');
@@ -135,6 +136,35 @@ async function checkAiHealth() {
   }
 }
 
+async function geocodeSingle(q) {
+  try {
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=' +
+      encodeURIComponent(q);
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.length) return { lat: +d[0].lat, lon: +d[0].lon, display: d[0].display_name };
+    }
+  } catch (_e) {}
+
+  try {
+    const pUrl = 'https://photon.komoot.io/api/?limit=1&q=' + encodeURIComponent(q);
+    const pr = await fetch(pUrl, { headers: { Accept: 'application/json' } });
+    if (pr.ok) {
+      const pd = await pr.json();
+      const f = pd.features && pd.features[0];
+      if (f && f.geometry && f.geometry.coordinates) {
+        const [lon, lat] = f.geometry.coordinates;
+        const p = f.properties || {};
+        const display = [p.name, p.city || p.district, p.state, p.country].filter(Boolean).join(', ');
+        return { lat: +lat, lon: +lon, display: display || q };
+      }
+    }
+  } catch (_e) {}
+  return null;
+}
+
 async function searchLocation() {
   const q = locInput.value.trim();
   if (!q) return;
@@ -142,35 +172,71 @@ async function searchLocation() {
   btn.disabled = true;
   btn.textContent = 'Searching…';
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q);
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!r.ok) throw Error('Location service returned HTTP ' + r.status);
-    const d = await r.json();
-    if (!d.length) throw Error('Location not found');
-    const lat = +d[0].lat;
-    const lon = +d[0].lon;
-    map.setView([lat, lon], 17);
+    let hit = await geocodeSingle(q);
+    let fallbackUsed = false;
+
+    if (!hit) {
+      const candidates = [];
+      try {
+        const gr = await fetch('/api/ai/geocode-hints', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q })
+        });
+        if (gr.ok) {
+          const gd = await gr.json();
+          if (Array.isArray(gd.queries)) candidates.push(...gd.queries);
+        }
+      } catch (_e) {}
+
+      const parts = q.split(/[\s,]+/).filter(Boolean);
+      if (parts.length >= 2) candidates.push(parts.slice(-2).join(' ') + ', India');
+      if (parts.length >= 3) candidates.push(parts.slice(-3).join(' ') + ', India');
+
+      for (const cand of candidates) {
+        hit = await geocodeSingle(cand);
+        if (hit) {
+          fallbackUsed = true;
+          break;
+        }
+      }
+    }
+
+    if (!hit) throw Error('Location not found. Try adding city name, e.g. "Dighi Road, Bhosari, Pune"');
+
+    map.setView([hit.lat, hit.lon], 17);
     if (marker) map.removeLayer(marker);
-    marker = L.marker([lat, lon]).addTo(map).bindPopup(d[0].display_name).openPopup();
-    localStorage.setItem('solarLocation', d[0].display_name);
-    await loadBuildings(lat, lon);
+    marker = L.marker([hit.lat, hit.lon]).addTo(map).bindPopup(hit.display).openPopup();
+    localStorage.setItem('solarLocation', hit.display);
+    await loadBuildings(
+      hit.lat,
+      hit.lon,
+      fallbackUsed ? `Matched nearby area: ${hit.display}. ` : ''
+    );
   } catch (e) {
     document.getElementById('source').innerHTML =
       '<span class="estimate">Location search failed.</span> ' +
       esc(e.message) +
-      '. You can still use the map and draw manually.';
+      '. You can still pan/zoom the map and draw manually.';
   } finally {
     btn.disabled = false;
     btn.textContent = t('analyze_search_btn');
   }
 }
 
-async function loadBuildings(lat, lon) {
+async function loadBuildings(lat, lon, prefixNote = '') {
+  if (buildingAbort) buildingAbort.abort();
+  buildingAbort = new AbortController();
+  const timer = setTimeout(() => buildingAbort.abort(), 12000);
+
   if (buildingLayer) map.removeLayer(buildingLayer);
-  document.getElementById('source').textContent = 'Loading real building footprints from OpenStreetMap…';
-  const query = `[out:json][timeout:25];way["building"](around:1000,${lat},${lon});out geom;`;
+  document.getElementById('source').textContent =
+    prefixNote + 'Loading real building footprints from OpenStreetMap…';
+  const query = `[out:json][timeout:12];way["building"](around:500,${lat},${lon});out geom;`;
   try {
-    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query), {
+      signal: buildingAbort.signal
+    });
     if (!r.ok) throw Error('Overpass HTTP ' + r.status);
     const d = await r.json();
     const layers = [];
@@ -187,12 +253,16 @@ async function loadBuildings(lat, lon) {
     buildingLayer = L.layerGroup(layers);
     if (!roofLayerToggle || roofLayerToggle.checked) buildingLayer.addTo(map);
     document.getElementById('source').innerHTML =
+      esc(prefixNote) +
       '<span class="live">LIVE</span> OpenStreetMap: ' +
       layers.length +
       ' building footprints loaded. Click a building or draw your own rooftop.';
   } catch (_e) {
     document.getElementById('source').innerHTML =
-      '<span class="estimate">Building service unavailable.</span> Satellite map remains active; draw a rooftop manually.';
+      esc(prefixNote) +
+      '<span class="estimate">Building service busy or timed out.</span> Satellite map remains active; zoom in and draw your rooftop manually.';
+  } finally {
+    clearTimeout(timer);
   }
 }
 

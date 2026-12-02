@@ -272,6 +272,43 @@ app.post('/api/ai/chat', async (req, res) => {
   }
 });
 
+app.post('/api/ai/geocode-hints', async (req, res) => {
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  if (!query) return res.status(400).json({ ok: false, queries: [] });
+
+  const ai = getGeminiClient();
+  if (!ai) return res.json({ ok: true, queries: [] });
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: GEMINI_MODEL,
+      system_instruction:
+        'You normalize messy or misspelled Indian street addresses into clean OpenStreetMap search queries. Return 3 progressive fallback queries from most specific street/locality to city/town in India.',
+      input: `Address typed by user: "${query}"`,
+      generation_config: { temperature: 0.1, max_output_tokens: 150 },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            queries: {
+              type: 'array',
+              items: { type: 'string' }
+            }
+          },
+          required: ['queries']
+        }
+      }
+    });
+    const parsed = JSON.parse((interaction.output_text || '{}').trim());
+    const queries = Array.isArray(parsed.queries) ? parsed.queries.slice(0, 4) : [];
+    return res.json({ ok: true, queries });
+  } catch (_err) {
+    return res.json({ ok: true, queries: [] });
+  }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SolarVision AI server listening on http://0.0.0.0:${PORT}`);
   console.log(`Gemini API configured: ${Boolean(getApiKey())} (model: ${GEMINI_MODEL})`);
