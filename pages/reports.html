@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reports • SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="appnav">
+    <a class="brand" href="/pages/dashboard.html">SolarVision <span>AI</span></a>
+    <nav class="appnavlinks">
+      <a href="/pages/dashboard.html" data-i18n="nav_dashboard">Dashboard</a>
+      <a href="/pages/analyze.html" data-i18n="nav_analyze">Analyze Rooftop</a>
+      <a href="/pages/projects.html" data-i18n="nav_projects">Projects</a>
+      <a class="active" href="/pages/reports.html" data-i18n="nav_reports">Reports</a>
+      <a href="/pages/profile.html" data-i18n="nav_profile">Profile</a>
+    </nav>
+    <div class="actions">
+      <div id="langSwitcher"></div>
+      <button class="btn btn-light btn-sm" onclick="logout()" data-i18n="nav_logout">Logout</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-title no-print">
+      <div>
+        <h1 data-i18n="rep_title">Reports</h1>
+        <p class="muted" data-i18n="rep_sub">Solar feasibility reports with Gemini AI guidance.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-light" onclick="window.print()" data-i18n="rep_print">Print / Multilingual PDF</button>
+        <a class="btn btn-primary" href="/pages/analyze.html" data-i18n="rep_new">+ New Analysis</a>
+      </div>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script>
+    function logout() { localStorage.removeItem('solarUser'); location.href = '/pages/login.html'; }
+    function money(n) { return SolarI18n.formatMoney(n); }
+
+    function downloadPDF(i) {
+      const a = JSON.parse(localStorage.getItem('solarProjects') || '[]');
+      const x = a[i];
+      if (!x) { alert('Report data not found. Please run and save an analysis first.'); return; }
+      if (!window.jspdf) { alert('PDF engine is loading. Please wait 2 seconds and try again.'); return; }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      let y = 20;
+      doc.setFontSize(20); doc.setFont(undefined, 'bold'); doc.text('SolarVision AI', 20, y); y += 9;
+      doc.setFontSize(14); doc.text('Solar Feasibility Report', 20, y); y += 10;
+      doc.setFontSize(10); doc.setFont(undefined, 'normal');
+      doc.text('Generated: ' + new Date(x.createdAt).toLocaleString(), 20, y); y += 6;
+      doc.text('Location: ' + x.location, 20, y); y += 6;
+      doc.text('Rooftop: ' + x.name, 20, y); y += 10;
+      doc.setFontSize(12); doc.setFont(undefined, 'bold'); doc.text('Technical & Environmental Assessment', 20, y); y += 8;
+      doc.setFontSize(10); doc.setFont(undefined, 'normal');
+      [
+        ['Roof Area', Number(x.roof).toFixed(1) + ' m²'],
+        ['Usable Area', Number(x.usable).toFixed(1) + ' m²'],
+        ['System Size', Number(x.kwp).toFixed(1) + ' kWp'],
+        ['Solar Panels', String(x.panels)],
+        ['Annual Energy', Math.round(x.annual) + ' kWh'],
+        ['Annual Savings', 'INR ' + Math.round(x.savings).toLocaleString('en-IN')],
+        ['Installation Cost', 'INR ' + Math.round(x.cost).toLocaleString('en-IN')],
+        ['Payback', Number(x.payback).toFixed(1) + ' years'],
+        ['CO2 Avoided', (x.co2 / 1000).toFixed(2) + ' tonnes/year']
+      ].forEach((r) => {
+        doc.setFont(undefined, 'bold'); doc.text(r[0], 25, y);
+        doc.setFont(undefined, 'normal'); doc.text(r[1], 105, y);
+        y += 7;
+      });
+      y += 5;
+      doc.setFont(undefined, 'bold'); doc.text('Data & Assumptions', 20, y); y += 7;
+      doc.setFont(undefined, 'normal');
+      [
+        'Solar resource: ' + x.solarStatus,
+        'Usable roof factor: 80% | PV density: 0.15 kWp/m² | Cost: INR 55,000/kWp | CO2 factor: 0.82 kg/kWh',
+        'Note: For Hindi/Marathi Devanagari reports, use Print / Multilingual PDF in your browser.'
+      ].forEach((t) => {
+        const lines = doc.splitTextToSize(t, 165);
+        doc.text(lines, 25, y);
+        y += 5.5 * lines.length;
+      });
+      doc.setFontSize(8); doc.text('SolarVision AI • Google Gemini + Geospatial Feasibility Report', 20, 285);
+      doc.save('SolarVision-AI-Report.pdf');
+    }
+
+    function render() {
+      const esc = SolarI18n.escapeHtml;
+      const a = JSON.parse(localStorage.getItem('solarProjects') || '[]');
+      if (!a.length) {
+        list.innerHTML =
+          '<div class="panel"><h3>' + esc(SolarI18n.t('rep_empty_title')) + '</h3><p class="muted">' +
+          esc(SolarI18n.t('rep_empty_desc')) + '</p><a class="btn btn-primary" href="/pages/analyze.html">' +
+          esc(SolarI18n.t('nav_analyze')) + '</a></div>';
+        return;
+      }
+      list.innerHTML = a.slice().reverse().map((x, ri) => {
+        const i = a.length - 1 - ri;
+        const ai = x.aiInsights;
+        const aiBlock = ai
+          ? '<div class="ai-summary-box" style="margin-top:12px"><b>Gemini AI Summary:</b> ' +
+            esc(ai.headline || '') + '<p style="margin:6px 0 0">' + esc(ai.summary || '') + '</p>' +
+            (ai.recommendations && ai.recommendations.length
+              ? '<ul style="margin:8px 0 0;padding-left:18px">' +
+                ai.recommendations.map((r) => '<li><b>' + esc(r.title) + ':</b> ' + esc(r.detail) + '</li>').join('') +
+                '</ul>'
+              : '') +
+            '</div>'
+          : '';
+
+        return '<div class="panel" style="margin-bottom:16px">' +
+          '<div class="page-title"><div><h2 style="margin:0">' + esc(x.location) + '</h2>' +
+          '<p class="muted">' + esc(x.name) + ' • ' + new Date(x.createdAt).toLocaleString() + '</p></div>' +
+          '<button class="btn btn-primary no-print" onclick="downloadPDF(' + i + ')">' +
+          esc(SolarI18n.t('rep_download')) + '</button></div>' +
+          '<div class="report-metrics">' +
+          '<div>Roof<b>' + Number(x.roof).toFixed(1) + ' m²</b></div>' +
+          '<div>Usable<b>' + Number(x.usable).toFixed(1) + ' m²</b></div>' +
+          '<div>Capacity<b>' + Number(x.kwp).toFixed(1) + ' kWp</b></div>' +
+          '<div>Panels<b>' + x.panels + '</b></div>' +
+          '<div>Annual Energy<b>' + Math.round(x.annual).toLocaleString('en-IN') + ' kWh</b></div>' +
+          '<div>Annual Savings<b>' + money(x.savings) + '</b></div>' +
+          '<div>Payback<b>' + Number(x.payback).toFixed(1) + ' yrs</b></div>' +
+          '<div>CO₂ Avoided<b>' + (x.co2 / 1000).toFixed(2) + ' t/yr</b></div>' +
+          '</div>' +
+          aiBlock +
+          '<p class="footer-note"><b>Data:</b> ' + esc(x.solarStatus) + ' • <b>Status:</b> ' +
+          (x.liveSolar ? 'Live solar resource' : 'Engineering fallback') + '</p></div>';
+      }).join('');
+    }
+    SolarI18n.onChange(render);
+    render();
+  </script>
+</body>
+</html>

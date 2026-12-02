@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Projects • SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="appnav">
+    <a class="brand" href="/pages/dashboard.html">SolarVision <span>AI</span></a>
+    <nav class="appnavlinks">
+      <a href="/pages/dashboard.html" data-i18n="nav_dashboard">Dashboard</a>
+      <a href="/pages/analyze.html" data-i18n="nav_analyze">Analyze Rooftop</a>
+      <a class="active" href="/pages/projects.html" data-i18n="nav_projects">Projects</a>
+      <a href="/pages/reports.html" data-i18n="nav_reports">Reports</a>
+      <a href="/pages/profile.html" data-i18n="nav_profile">Profile</a>
+    </nav>
+    <div class="actions">
+      <div id="langSwitcher"></div>
+      <button class="btn btn-light btn-sm" onclick="logout()" data-i18n="nav_logout">Logout</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-title">
+      <div>
+        <h1 data-i18n="proj_title">Projects</h1>
+        <p class="muted" data-i18n="proj_sub">Saved rooftop analyses.</p>
+      </div>
+      <a class="btn btn-primary" href="/pages/analyze.html" data-i18n="proj_new">+ New Project</a>
+    </div>
+    <div id="list" class="project-grid"></div>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    function logout() { localStorage.removeItem('solarUser'); location.href = '/pages/login.html'; }
+    function deleteProject(idx) {
+      const a = JSON.parse(localStorage.getItem('solarProjects') || '[]');
+      a.splice(idx, 1);
+      localStorage.setItem('solarProjects', JSON.stringify(a));
+      renderProjects();
+    }
+    function renderProjects() {
+      const esc = SolarI18n.escapeHtml;
+      const a = JSON.parse(localStorage.getItem('solarProjects') || '[]');
+      list.innerHTML = a.length
+        ? a.slice().reverse().map((x, ri) => {
+            const idx = a.length - 1 - ri;
+            return '<div class="project"><div style="display:flex;justify-content:space-between;align-items:center">' +
+              '<span class="status">Analyzed</span>' +
+              '<button class="btn btn-light btn-sm" onclick="deleteProject(' + idx + ')">Remove</button></div>' +
+              '<h3>' + esc(x.name) + '</h3><p class="muted">' + esc(x.location) + '</p>' +
+              '<div class="kv"><div>Roof<b>' + Number(x.roof).toFixed(1) + ' m²</b></div>' +
+              '<div>Usable<b>' + Number(x.usable).toFixed(1) + ' m²</b></div>' +
+              '<div>Capacity<b>' + Number(x.kwp).toFixed(1) + ' kWp</b></div>' +
+              '<div>Payback<b>' + Number(x.payback).toFixed(1) + ' yrs</b></div></div></div>';
+          }).join('')
+        : '<p class="muted">' + esc(SolarI18n.t('proj_empty')) + '</p>';
+    }
+    SolarI18n.onChange(renderProjects);
+    renderProjects();
+  </script>
+</body>
+</html>

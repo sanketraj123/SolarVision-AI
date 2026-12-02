@@ -1,0 +1,19 @@
+{
+  "name": "solarvision-ai",
+  "version": "1.0.0",
+  "description": "SolarVision AI — Geospatial Rooftop Solar Intelligence powered by Google Gemini API and Cloud Run",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

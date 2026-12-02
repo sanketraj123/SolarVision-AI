@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/">SolarVision <span>AI</span></a>
+    <nav class="navlinks">
+      <a href="#product" data-i18n="nav_product">Product</a>
+      <a href="#how" data-i18n="nav_how">How It Works</a>
+      <a href="#features" data-i18n="nav_features">Features</a>
+      <a href="#about" data-i18n="nav_about">About</a>
+    </nav>
+    <div class="actions">
+      <div id="langSwitcher"></div>
+      <a class="btn btn-light" href="/pages/login.html" data-i18n="nav_login">Login</a>
+      <a class="btn btn-primary" href="/pages/analyze.html" data-i18n="nav_get_started">Get Started</a>
+    </div>
+  </header>
+
+  <section class="hero" id="product">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow" data-i18n="hero_eyebrow">GEOSPATIAL + GEMINI SOLAR INTELLIGENCE</div>
+        <h1 data-i18n="hero_title">Discover your rooftop's solar potential.</h1>
+        <p data-i18n="hero_sub">Search any Indian location, measure real building footprints, and get multilingual Gemini AI guidance on generation, costs, savings, and carbon impact.</p>
+        <div class="searchbox">
+          <input id="heroLocation" data-i18n-placeholder="hero_placeholder" placeholder="Search location e.g. Akurdi, Pune">
+          <button class="btn btn-primary" onclick="start()" data-i18n="hero_cta">Analyze Rooftop</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="house"></div>
+        <div class="tag" data-i18n="hero_tag">SATELLITE + GEMINI AI</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="container">
+      <h2 data-i18n="how_title">How It Works</h2>
+      <p class="sub" data-i18n="how_sub">Search → Select → Analyze → Gemini Advisor.</p>
+      <div class="grid4">
+        <div class="card"><div class="step">01</div><h3 data-i18n="how_1_title">Search Location</h3><p data-i18n="how_1_desc">Find a real place using OpenStreetMap geocoding.</p></div>
+        <div class="card"><div class="step">02</div><h3 data-i18n="how_2_title">Select Rooftop</h3><p data-i18n="how_2_desc">Click a real building footprint or draw a rooftop boundary.</p></div>
+        <div class="card"><div class="step">03</div><h3 data-i18n="how_3_title">AI Analysis</h3><p data-i18n="how_3_desc">Combine measured roof area, NASA solar data, and Google Gemini.</p></div>
+        <div class="card"><div class="step">04</div><h3 data-i18n="how_4_title">Solar Report</h3><p data-i18n="how_4_desc">Save assessments, review recommendations, and export reports.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <h2 data-i18n="feat_title">Features</h2>
+      <p class="sub" data-i18n="feat_sub">Real geospatial measurements paired with Google Gemini explanations in English, Hindi, and Marathi.</p>
+      <div class="grid3">
+        <div class="card"><h3 data-i18n="feat_1_title">Satellite Map</h3><p data-i18n="feat_1_desc">Esri World Imagery with OpenStreetMap overlay.</p></div>
+        <div class="card"><h3 data-i18n="feat_2_title">Building Footprints</h3><p data-i18n="feat_2_desc">Real OpenStreetMap/Overpass building geometry.</p></div>
+        <div class="card"><h3 data-i18n="feat_3_title">Gemini AI Advisor</h3><p data-i18n="feat_3_desc">Explains solar results, ROI, and practical next steps.</p></div>
+        <div class="card"><h3 data-i18n="feat_4_title">Multilingual (EN / हिं / म)</h3><p data-i18n="feat_4_desc">Full interface and AI guidance in English, Hindi, and Marathi.</p></div>
+        <div class="card"><h3 data-i18n="feat_5_title">Environmental Impact</h3><p data-i18n="feat_5_desc">CO₂ avoided, lifetime impact, and tree equivalents.</p></div>
+        <div class="card"><h3 data-i18n="feat_6_title">Project History & PDF</h3><p data-i18n="feat_6_desc">Save analyses and download feasibility reports.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section dark" id="about">
+    <div class="container">
+      <h2 data-i18n="about_title">Honest solar estimates, never fake data.</h2>
+      <p class="sub" data-i18n="about_sub">Live geospatial inputs and NASA POWER solar climatology are paired with transparent engineering assumptions and real Google Gemini API intelligence.</p>
+    </div>
+  </section>
+
+  <footer class="footer">SolarVision AI • Powered by Google Gemini &amp; Cloud Run</footer>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    function start() {
+      localStorage.setItem('solarLocation', document.getElementById('heroLocation').value || 'Pune, Maharashtra');
+      location.href = '/pages/analyze.html';
+    }
+  </script>
+</body>
+</html>

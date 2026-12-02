@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Profile • SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="appnav">
+    <a class="brand" href="/pages/dashboard.html">SolarVision <span>AI</span></a>
+    <nav class="appnavlinks">
+      <a href="/pages/dashboard.html" data-i18n="nav_dashboard">Dashboard</a>
+      <a href="/pages/analyze.html" data-i18n="nav_analyze">Analyze Rooftop</a>
+      <a href="/pages/projects.html" data-i18n="nav_projects">Projects</a>
+      <a href="/pages/reports.html" data-i18n="nav_reports">Reports</a>
+      <a class="active" href="/pages/profile.html" data-i18n="nav_profile">Profile</a>
+    </nav>
+    <div class="actions">
+      <div id="langSwitcher"></div>
+      <button class="btn btn-light btn-sm" onclick="logout()" data-i18n="nav_logout">Logout</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-title">
+      <div>
+        <h1 data-i18n="prof_title">Profile</h1>
+        <p class="muted" data-i18n="prof_sub">Account and analysis preferences.</p>
+      </div>
+    </div>
+    <div class="panel" style="max-width:720px">
+      <h2 data-i18n="prof_account">Account</h2>
+      <label class="label" data-i18n="prof_email">Email</label>
+      <input class="input" id="em" readonly>
+      <label class="label" data-i18n="prof_name">Display Name</label>
+      <input class="input" id="nm" value="SolarVision User">
+      <label class="label" data-i18n="prof_lang">Preferred Language</label>
+      <select class="input" id="langSelect">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="mr">मराठी (Marathi)</option>
+      </select>
+      <h2>Units</h2>
+      <select class="input"><option>INR (₹)</option></select>
+      <select class="input"><option>Square metres (m²)</option></select>
+      <select class="input"><option>kWh</option></select>
+      <button class="btn btn-dark" onclick="save()" data-i18n="prof_save">Save Changes</button>
+    </div>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    function logout() { localStorage.removeItem('solarUser'); location.href = '/pages/login.html'; }
+    const e = localStorage.getItem('solarUser') || '';
+    em.value = e;
+    const u = JSON.parse(localStorage.getItem('solarvisionUsers') || '{}');
+    if (u[e]) nm.value = u[e].name;
+    langSelect.value = SolarI18n.getLang();
+    SolarI18n.onChange((l) => { langSelect.value = l; });
+    function save() {
+      if (u[e]) {
+        u[e].name = nm.value.trim() || u[e].name;
+        localStorage.setItem('solarvisionUsers', JSON.stringify(u));
+      }
+      SolarI18n.setLang(langSelect.value);
+      alert('Profile saved.');
+    }
+  </script>
+</body>
+</html>

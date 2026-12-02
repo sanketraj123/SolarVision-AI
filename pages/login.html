@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Secure Login • SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth">
+    <div class="auth-left">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <a class="brand" href="/" style="color:#fff">SolarVision <span>AI</span></a>
+        <div id="langSwitcher"></div>
+      </div>
+      <h1>Secure workspace for solar intelligence.</h1>
+      <p>Register an account, sign in with email and password, or launch directly into the geospatial + Google Gemini solar analyzer.</p>
+    </div>
+    <div class="auth-right">
+      <div class="auth-card">
+        <h2 id="title">Welcome back</h2>
+        <p class="muted" id="subtitle">Sign in to continue.</p>
+        <div class="tabs">
+          <button id="loginTab" class="tab active" onclick="showLogin()">Login</button>
+          <button id="registerTab" class="tab" onclick="showRegister()">Create Account</button>
+        </div>
+        <div id="loginForm">
+          <label class="label">Email</label>
+          <input class="input" id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com">
+          <label class="label">Password</label>
+          <input class="input" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password">
+          <button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="login()">Login Securely</button>
+        </div>
+        <div id="registerForm" style="display:none">
+          <label class="label">Full Name</label>
+          <input class="input" id="regName" placeholder="Your name">
+          <label class="label">Email</label>
+          <input class="input" id="regEmail" type="email" autocomplete="email" placeholder="you@example.com">
+          <label class="label">Password</label>
+          <input class="input" id="regPassword" type="password" autocomplete="new-password" placeholder="Minimum 8 characters">
+          <label class="label">Confirm Password</label>
+          <input class="input" id="regConfirm" type="password" autocomplete="new-password" placeholder="Repeat password">
+          <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="register()">Create Secure Account</button>
+        </div>
+        <button class="btn btn-light" style="width:100%;margin-top:10px" onclick="continueDemo()">Continue as Guest / Demo User</button>
+        <div id="msg" class="error"></div>
+        <div id="ok" class="success"></div>
+        <div class="notice"><b>Prototype security:</b> passwords are hashed with SHA-256 in the browser; login includes input validation and a 5-attempt temporary lockout.</div>
+      </div>
+    </div>
+  </div>
+  <script src="/js/i18n.js"></script>
+  <script>
+    const USERS = 'solarvisionUsers';
+    const LOCK = 'solarvisionLock';
+    function hash(s) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then((b) =>
+        Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('')
+      );
+    }
+    function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+    function msg(t, good = false) {
+      const x = document.getElementById(good ? 'ok' : 'msg');
+      const y = document.getElementById(good ? 'msg' : 'ok');
+      y.style.display = 'none';
+      x.textContent = t;
+      x.style.display = 'block';
+    }
+    function showLogin() {
+      loginForm.style.display = 'block';
+      registerForm.style.display = 'none';
+      loginTab.classList.add('active');
+      registerTab.classList.remove('active');
+      title.textContent = 'Welcome back';
+      subtitle.textContent = 'Sign in to continue.';
+    }
+    function showRegister() {
+      loginForm.style.display = 'none';
+      registerForm.style.display = 'block';
+      loginTab.classList.remove('active');
+      registerTab.classList.add('active');
+      title.textContent = 'Create your account';
+      subtitle.textContent = 'Set up your SolarVision workspace.';
+    }
+    async function register() {
+      const n = regName.value.trim();
+      const e = regEmail.value.trim().toLowerCase();
+      const p = regPassword.value;
+      const c = regConfirm.value;
+      if (n.length < 2) return msg('Enter your full name.');
+      if (!validEmail(e)) return msg('Enter a valid email address.');
+      if (p.length < 8) return msg('Password must contain at least 8 characters.');
+      if (p !== c) return msg('Passwords do not match.');
+      const u = JSON.parse(localStorage.getItem(USERS) || '{}');
+      if (u[e]) return msg('An account with this email already exists.');
+      u[e] = { name: n, hash: await hash(p), createdAt: new Date().toISOString() };
+      localStorage.setItem(USERS, JSON.stringify(u));
+      localStorage.setItem('solarUser', e);
+      msg('Account created successfully.', true);
+      setTimeout(() => (location.href = dest()), 500);
+    }
+    async function login() {
+      const e = loginEmail.value.trim().toLowerCase();
+      const p = loginPassword.value;
+      if (!validEmail(e) || !p) return msg('Enter a valid email and password.');
+      const l = JSON.parse(localStorage.getItem(LOCK) || '{}');
+      const now = Date.now();
+      if (l[e] && l[e].until > now) {
+        return msg('Too many failed attempts. Try again in ' + Math.ceil((l[e].until - now) / 60000) + ' minute(s).');
+      }
+      const u = JSON.parse(localStorage.getItem(USERS) || '{}');
+      if (!u[e]) return msg('Account not found. Use Create Account first.');
+      if (u[e].hash !== (await hash(p))) {
+        const attempts = (l[e]?.attempts || 0) + 1;
+        l[e] = { attempts, until: attempts >= 5 ? now + 300000 : 0 };
+        localStorage.setItem(LOCK, JSON.stringify(l));
+        return msg(attempts >= 5 ? 'Account temporarily locked for 5 minutes.' : 'Incorrect password. Attempt ' + attempts + ' of 5.');
+      }
+      delete l[e];
+      localStorage.setItem(LOCK, JSON.stringify(l));
+      localStorage.setItem('solarUser', e);
+      location.href = dest();
+    }
+    function continueDemo() {
+      localStorage.setItem('solarUser', 'demo@solarvision.ai');
+      location.href = dest();
+    }
+    function dest() {
+      return new URLSearchParams(location.search).get('next') === 'analyze'
+        ? '/pages/analyze.html'
+        : '/pages/dashboard.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analyze Rooftop • SolarVision AI</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+</head>
+<body>
+  <header class="appnav">
+    <a class="brand" href="/pages/dashboard.html">SolarVision <span>AI</span></a>
+    <nav class="appnavlinks">
+      <a href="/pages/dashboard.html" data-i18n="nav_dashboard">Dashboard</a>
+      <a class="active" href="/pages/analyze.html" data-i18n="nav_analyze">Analyze Rooftop</a>
+      <a href="/pages/projects.html" data-i18n="nav_projects">Projects</a>
+      <a href="/pages/reports.html" data-i18n="nav_reports">Reports</a>
+      <a href="/pages/profile.html" data-i18n="nav_profile">Profile</a>
+    </nav>
+    <div class="actions">
+      <div id="langSwitcher"></div>
+      <button class="btn btn-light btn-sm" onclick="logout()" data-i18n="nav_logout">Logout</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-title">
+      <div>
+        <h1 data-i18n="analyze_title">Analyze Rooftop</h1>
+        <p class="muted" data-i18n="analyze_sub">Real location, real building footprints, transparent solar math, and Google Gemini AI.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="searchbox" style="margin:0">
+        <input id="locInput" data-i18n-placeholder="analyze_search_placeholder" placeholder="Search location e.g. Pune, Maharashtra">
+        <button class="btn btn-primary" id="searchBtn" onclick="searchLocation()" data-i18n="analyze_search_btn">Search</button>
+      </div>
+      <div class="analyze-controls">
+        <div>
+          <label class="label" for="userType" data-i18n="analyze_user_type">User Type</label>
+          <select class="input" id="userType" style="margin:4px 0 0">
+            <option value="homeowner" data-i18n="analyze_user_homeowner">Homeowner</option>
+            <option value="society" data-i18n="analyze_user_society">Housing Society</option>
+            <option value="business" data-i18n="analyze_user_business">Small Business</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="monthlyBill" data-i18n="analyze_bill_label">Monthly Electricity Bill (₹, optional)</label>
+          <input class="input" id="monthlyBill" type="number" min="0" style="margin:4px 0 0" data-i18n-placeholder="analyze_bill_placeholder" placeholder="e.g. 3500">
+        </div>
+      </div>
+      <p id="source" class="footer-note" style="margin-bottom:0">Loading map services…</p>
+    </div>
+
+    <div class="analyze-layout" style="margin-top:17px">
+      <div class="panel" style="padding:10px;position:relative">
+        <div id="map" class="map"></div>
+        <div class="map-tools">
+          <label><input type="checkbox" id="roofLayer" checked> Buildings</label><br>
+          <label><input type="checkbox" id="solarAreaLayer" checked> Selected Roof</label><br>
+          <label><input type="checkbox" id="osmOverlayLayer" checked> Street Labels</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3 style="margin-top:0" data-i18n="analyze_selected_title">Selected Rooftop</h3>
+          <p class="muted" data-i18n="analyze_selected_hint">Click a building footprint or draw a polygon/rectangle on the map.</p>
+          <div id="selected" class="notice" data-i18n="analyze_none">No rooftop selected.</div>
+        </div>
+
+        <div id="result"></div>
+
+        <div class="panel ai-panel">
+          <div class="ai-header">
+            <h3 data-i18n="ai_title">Gemini AI Solar Advisor</h3>
+            <span id="aiBadge" class="ai-badge missing">Checking…</span>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <button id="aiRefreshBtn" class="btn btn-light btn-sm" onclick="generateAiInsights()" data-i18n="ai_generate_btn">Generate AI Insights</button>
+          </div>
+          <div id="aiInsightsBox">
+            <p class="muted" data-i18n="ai_empty_hint">Run a solar analysis on a rooftop first, or ask any rooftop solar question below.</p>
+          </div>
+
+          <div class="chat-section">
+            <strong style="font-size:14px" data-i18n="ai_chat_title">Ask Gemini Assistant</strong>
+            <div class="chip-row">
+              <button type="button" class="chip" onclick="sendChatMessage(this.textContent)" data-i18n="ai_chip_1">Explain my savings & PM Surya Ghar subsidy</button>
+              <button type="button" class="chip" onclick="sendChatMessage(this.textContent)" data-i18n="ai_chip_2">What appliances can this capacity run?</button>
+              <button type="button" class="chip" onclick="sendChatMessage(this.textContent)" data-i18n="ai_chip_3">Best panel & inverter advice for my roof?</button>
+            </div>
+            <div id="chatBox" class="chat-box"></div>
+            <form class="chat-form" onsubmit="event.preventDefault(); sendChatMessage();">
+              <input id="chatInput" data-i18n-placeholder="ai_chat_placeholder" placeholder="Ask about subsidy, appliances, payback, panels…">
+              <button id="chatSendBtn" class="btn btn-primary btn-sm" type="submit" data-i18n="ai_chat_send">Ask</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/analyze.js"></script>
+</body>
+</html>
